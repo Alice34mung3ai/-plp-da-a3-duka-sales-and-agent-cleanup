@@ -1,49 +1,113 @@
-# -plp-da-a3-duka-sales-and-agent-cleanup
-Summary
+# Duka Sales and Agent Network Data Cleanup
 
-Engagement 1: Duka Electronics. Exploration of 1,000 orders (January to June 2026) for the half-year sales review. The notebook inspects the data, derives revenue, month, weekday, is_weekend and price_band, ranks branches and products, compares weekend and weekday sales, finds the best and worst months, and exports Premium online orders from Nairobi and Mombasa. A spreadsheet (excel/duka_branch_summary.xlsx) reproduces the branch revenue ranking with SUMIFS and XLOOKUP and adds a PivotTable by branch and channel; its totals are checked against pandas in the notebook.
+A two-part Python and spreadsheet data analysis project covering Duka Electronics sales and a mobile-money agent transaction extract.
 
-Engagement 2: Mobile money agent network. Audit and cleaning of an unreliable transaction extract (600 transactions plus injected problems) across five counties. The cleaning rules live in cleaning_pipeline.py as clean_agent_data(txns, agents), which returns the clean DataFrame and a cleaning log. The notebook produces the data-quality audit table, post-merge validation, a county summary by transaction type, a weekly pivot by county, and a Data Quality Report organised by six dimensions, including a privacy paragraph under the Kenya Data Protection Act 2019.
+## Project Overview
 
-Agent data: before and after
-Stage	Rows
-Raw agent_transactions.csv	612
-After removing duplicate txn_id rows (12 removed)	600
-After left join to agent register	600 (7 transactions from unknown agents kept, county set to "Unknown")
-Duka Executive Summary
+### Engagement 1: Duka Electronics sales review
 
-Copy the five sentences from the Executive Summary cell of duka_sales_exploration.ipynb here once the notebook is finished.
+Explores 1,000 synthetic electronics orders from January to June 2026 to support the half-year sales review. The analysis derives revenue and date features, compares weekday and weekend performance, ranks branches and products, and exports a focused subset of premium online orders.
 
-...
-...
-...
-...
-...
-Repository contents
-Path	Purpose
-generate_data.py	Both dataset generators, unchanged (Duka seed 2026, agent network seed 44)
-duka_sales_exploration.ipynb	Engagement 1 notebook
-excel/duka_branch_summary.xlsx	SUMIFS table, XLOOKUP region column and PivotTable
-outputs/premium_online_coast_capital.csv	Premium online orders, Nairobi and Mombasa
-cleaning_pipeline.py	clean_agent_data(txns, agents) returning (clean_df, log)
-agent_cleanup.ipynb	Engagement 2 notebook
-outputs/agent_transactions_clean.csv	Cleaned and merged agent transactions
-requirements.txt	Python dependencies
+### Engagement 2: Mobile-money agent network audit
 
-Raw generated CSVs (duka_sales.csv, agents.csv, agent_transactions.csv) are not committed; regenerate them as below.
+Audits and cleans a transaction extract containing 600 unique transactions after duplicate removal. The pipeline standardises transaction types and dates, handles missing and invalid amounts, flags outliers, and safely joins transactions to the agent register.
 
-How to regenerate the data and run the notebooks
-Install dependencies: pip install -r requirements.txt
-Generate the datasets: python generate_data.py. This writes duka_sales.csv, agents.csv and agent_transactions.csv to the current folder.
-Open duka_sales_exploration.ipynb and choose Restart and Run All. It reads duka_sales.csv and writes outputs/premium_online_coast_capital.csv.
-Open agent_cleanup.ipynb and choose Restart and Run All. It imports clean_agent_data from cleaning_pipeline.py, reads agents.csv and agent_transactions.csv, and writes outputs/agent_transactions_clean.csv.
+## Executive Summary
 
-In Google Colab, run generate_data.py first (or paste its contents into the first cell), upload cleaning_pipeline.py to the session, then run the notebooks.
+> The Duka Executive Summary is based on the final output of `duka_sales_exploration.ipynb`. Replace this section with the notebook's five required sentences once the notebook has been executed and approved.
 
-Key cleaning decisions (agent data)
-Duplicates: removed on txn_id, keeping the first occurrence.
-txn_type: stripped, lower-cased and mapped to exactly Deposit and Withdrawal.
-amount and txn_date: converted to numeric and datetime; dates written with "/" are normalised; output dates are ISO (YYYY-MM-DD).
-Missing amounts: imputed with the median for the same transaction type and flagged with amount_imputed.
-Outliers: flagged with the IQR method in is_outlier, not removed. The KES 250,000 values are flagged for verification against the source system.
-Unknown agents: kept using a left join, with county "Unknown", so no transactions are lost.
+## Agent Data: Before and After
+
+| Stage | Rows |
+|---|---:|
+| Raw `agent_transactions.csv` | 612 |
+| After removing duplicate `txn_id` rows (12 removed) | 600 |
+| After left join to the agent register | 600 |
+
+The join retains 7 transactions associated with unknown agents and assigns their county as `Unknown`.
+
+## Repository Contents
+
+| Path | Purpose |
+|---|---|
+| `generate_data.py` | Generates the Duka and mobile-money datasets using the required seeds |
+| `duka_sales_exploration.ipynb` | Sales exploration, derived fields, rankings, filtering, and export |
+| `excel/duka_branch_summary.xlsx` | Branch totals, `SUMIFS`, `XLOOKUP`, and PivotTable analysis |
+| `outputs/premium_online_coast_capital.csv` | Premium online orders from Nairobi and Mombasa |
+| `cleaning_pipeline.py` | Reusable `clean_agent_data(txns, agents)` cleaning pipeline |
+| `agent_cleanup.ipynb` | Agent audit, cleaning, validation, summaries, and reporting |
+| `outputs/agent_transactions_clean.csv` | Cleaned and merged transaction output |
+
+The generated CSV files (`duka_sales.csv`, `agents.csv`, and `agent_transactions.csv`) are intentionally not committed.
+
+## Getting Started
+
+### 1. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Generate the datasets
+
+```bash
+python generate_data.py
+```
+
+This writes:
+
+- `duka_sales.csv`
+- `agents.csv`
+- `agent_transactions.csv`
+
+### 3. Run the Duka sales notebook
+
+Open `duka_sales_exploration.ipynb` in Jupyter or Google Colab, then choose **Restart and Run All**. The notebook writes `outputs/premium_online_coast_capital.csv`.
+
+### 4. Run the agent-cleanup notebook
+
+Open `agent_cleanup.ipynb` and choose **Restart and Run All**. It imports `clean_agent_data` from `cleaning_pipeline.py`, processes the agent datasets, and writes `outputs/agent_transactions_clean.csv`.
+
+### Google Colab
+
+Upload `generate_data.py` and `cleaning_pipeline.py`, run `generate_data.py`, and then run both notebooks. Use **Runtime → Restart and run all** for reproducible execution.
+
+## Cleaning Methodology
+
+The agent pipeline applies six documented steps:
+
+1. **Uniqueness:** Remove duplicate `txn_id` values, keeping the first occurrence.
+2. **Consistency:** Strip whitespace and standardise `txn_type` to `Deposit` or `Withdrawal`.
+3. **Validity:** Convert amounts to numeric values and dates to ISO `YYYY-MM-DD` format. Slash-formatted dates are normalised.
+4. **Accuracy:** Use the IQR method to calculate `is_outlier`; outliers are flagged rather than removed.
+5. **Completeness:** Impute missing amounts with the median for the same transaction type and set `amount_imputed=True`.
+6. **Integrity:** Use a left join to retain unknown agents, set their county to `Unknown`, and set `unknown_agent=True`.
+
+The repeated KES 250,000 values are retained and flagged for verification against the source system.
+
+## Agent Cleanup Results
+
+The cleaning audit identified:
+
+- 12 duplicate `txn_id` rows removed
+- 376 inconsistent transaction-type values standardised
+- 20 missing or invalid amounts identified and imputed
+- 5 slash-formatted transaction dates normalised
+- 40 IQR outliers flagged
+- 5 repeated KES 250,000 values flagged
+- 7 transactions associated with agents absent from the register
+- 0 duplicate `txn_id` values remaining after cleaning
+
+## Reproducibility and Data Quality
+
+- Raw datasets are generated deterministically from fixed random seeds.
+- Cleaning logic is separated into a reusable Python module.
+- Cleaning actions are documented in a row-level audit log.
+- The left join preserves all valid transactions, even when the agent record is missing.
+- Outliers and imputed values are retained as flags so downstream users can distinguish reviewed, inferred, and original values.
+
+## Outputs
+
+- Cleaned agent transactions: `outputs/agent_transactions_clean.csv`
+- Premium Duka orders: `outputs/premium_online_coast_capital.csv`
+- Spreadsheet branch summary: `excel/duka_branch_summary.xlsx`
